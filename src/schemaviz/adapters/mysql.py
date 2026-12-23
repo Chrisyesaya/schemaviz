@@ -30,7 +30,16 @@ class MySQLAdapter(Adapter):
             and getattr(raw["type"], "display_width", 0) == 1
         ):
             raw["type"] = sa.types.Boolean()
-        return super()._column(connection, table, raw, primary)
+        column, checks = super()._column(connection, table, raw, primary)
+        native = type(raw["type"]).__name__
+        if native == "SET":  # filled with one member, which is always valid
+            self._native_types[table, column.name] = raw["type"]
+            values = tuple(raw["type"].values)
+            column = replace(column, kind=Kind.ENUM, enum_values=values, length=None)
+        elif native == "YEAR":
+            column = replace(column, kind=Kind.INTEGER, min_int=1970, max_int=2026)
+            self._native_types.pop((table, column.name), None)
+        return column, checks
 
     def _extra_notes(self, connection: Connection, name: str) -> list[str]:
         count = connection.scalar(

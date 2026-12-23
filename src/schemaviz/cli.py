@@ -555,6 +555,7 @@ def generators(plugin: PluginOption = None) -> None:
         params = [f"{p}*" if p in spec.required else p for p in spec.params]
         grid.add_row(name, ", ".join(params), escape(spec.doc))
     grid.add_row("default", "", "Leave the column to its database default.")
+    grid.add_row("reference", "distribution", "A parent row: uniform, even or skewed.")
     out.print(grid)
     out.print("* required")
 

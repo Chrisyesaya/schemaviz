@@ -294,6 +294,8 @@ class Adapter:
                 checks.append(Check(text, item.get("name")))
             nullable = nullable and not getattr(type_, "not_null", False)
             type_ = type_.data_type
+        if type(type_).__name__ in {"MONEY", "SMALLMONEY"}:
+            type_ = T.Numeric(10 if type(type_).__name__ == "SMALLMONEY" else 17, 2)
         auto = self._is_auto(raw, primary)
         facts = classify(type_, type_name)
         if facts["kind"] in {Kind.ENUM, Kind.JSON, Kind.UNKNOWN}:

@@ -23,6 +23,7 @@ CREATE TABLE parent (
   address inet,
   duration interval,
   small smallint NOT NULL,
+  price money NOT NULL,
   ratio real NOT NULL,
   free_number numeric NOT NULL,
   raw bytea NOT NULL,

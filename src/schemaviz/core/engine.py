@@ -71,6 +71,23 @@ class _Reference:
     #: Columns that a wider reference of the same row may already have set.
     shared: tuple[str, ...]
     kind: str  # "normal", "self" or "deferred"
+    distribution: str = "uniform"
+    drawn: int = 0
+    shuffle: Permutation | None = None
+
+    def draw(self, size: int) -> int:
+        """Choose one of ``size`` parents."""
+        if self.distribution == "skewed":
+            # Spread the popular parents over the table instead of favoring the first rows.
+            if self.shuffle is None or self.shuffle.size != size:
+                self.shuffle = Permutation(size, self.rng.getrandbits(63))
+            return self.shuffle[int(size * self.rng.random() ** 3)]
+        if self.distribution == "even":
+            if self.shuffle is None or self.shuffle.size != size:
+                self.shuffle = Permutation(size, self.rng.getrandbits(63))
+            self.drawn += 1
+            return self.shuffle[self.drawn % size]
+        return self.rng.randrange(size)
 
 
 @dataclass
@@ -241,6 +258,14 @@ class _TableRun:
                     null_probability=rate if nullable else 0.0,
                     shared=tuple(c for c in fk.columns if c in seen),
                     kind=kind,
+                    distribution=next(
+                        (
+                            str(self.item.columns[c].params["distribution"])
+                            for c in fk.columns
+                            if "distribution" in self.item.columns[c].params
+                        ),
+                        "uniform",
+                    ),
                 )
             )
             seen |= set(fk.columns)
@@ -439,7 +464,7 @@ class _TableRun:
             count = self.engine.plan.tables[fk.ref_table].count
             if count == 0 or (ref.null_probability and ref.rng.random() < ref.null_probability):
                 return self._no_reference(ref, row)
-            target = ref.rng.randrange(count)
+            target = ref.draw(count)
             for source, column in zip(fk.columns, fk.ref_columns, strict=True):
                 row[source] = self.engine.predict(fk.ref_table, column, target)
             return None
@@ -465,7 +490,7 @@ class _TableRun:
                     return f"reference ({', '.join(fk.columns)}) without a matching parent"
                 chosen = ref.rng.choice(options)
             elif parent.rows:
-                chosen = ref.rng.randrange(len(parent.rows))
+                chosen = ref.draw(len(parent.rows))
             elif can_be_null:
                 return self._no_reference(ref, row)
             elif ref.kind == "self":

@@ -181,6 +181,24 @@ def test_unique_choice_uses_every_value_once() -> None:
         run(db, tables={"t": {"count": 4}})
 
 
+def orders_per_user(distribution: str) -> list[int]:
+    rule = {"generator": "reference", "distribution": distribution}
+    rows = run(
+        people(),
+        tables={"users": {"count": 50}, "orders": {"count": 1000, "columns": {"user_id": rule}}},
+    )
+    counts = Counter(r["user_id"] for r in rows["orders"])
+    return sorted((counts[i + 1] for i in range(50)), reverse=True)
+
+
+def test_reference_distributions() -> None:
+    assert orders_per_user("even") == [20] * 50
+    skewed, uniform = orders_per_user("skewed"), orders_per_user("uniform")
+    assert sum(skewed[:5]) > 350 > 200 > sum(uniform[:5])
+    with pytest.raises(ConfigError, match="accepts only 'distribution'"):
+        orders_per_user("zipf")
+
+
 def test_mandatory_self_reference_starts_with_itself() -> None:
     db = schema(Table("t", (key(auto=False), ref("parent_id")), ("id",), (fk("parent_id", "t"),)))
     rows = run(db)["t"]
