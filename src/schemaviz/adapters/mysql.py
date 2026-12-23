@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+import sqlalchemy as sa
+from sqlalchemy.engine import Connection
+
+from ..core.model import Table
+from ..errors import SafetyError
+from .base import Adapter
+
+
+class MySQLAdapter(Adapter):
+    dialect = "mysql"
+    default_driver = "pymysql"
+    driver_help = 'Install it with: pip install "schemaviz[mysql]"'
+
+    def _begin_read_only(self, connection: Connection) -> None:
+        connection.rollback()
+        connection.exec_driver_sql("SET SESSION TRANSACTION READ ONLY")
+        connection.commit()
+
+    def _column(self, connection: Connection, table: str, raw: Any, primary: Any) -> Any:
+        # MySQL has no boolean type: TINYINT(1) is the convention every ORM uses.
+        if str(raw["type"]).upper().startswith(("TINYINT(1)", "BOOL")) or (
+            type(raw["type"]).__name__ == "TINYINT"
+            and getattr(raw["type"], "display_width", 0) == 1
+        ):
+            raw["type"] = sa.types.Boolean()
+        return super()._column(connection, table, raw, primary)
+
+    def _extra_notes(self, connection: Connection, name: str) -> list[str]:
+        count = connection.scalar(
+            sa.text(
+                "SELECT count(*) FROM information_schema.triggers "
+                "WHERE event_object_schema = coalesce(:s, database()) AND event_object_table = :t"
+            ),
+            {"t": name, "s": self.requested_schema},
+        )
+        if count:
+            return [f"{count} trigger(s) may change or reject rows; triggers are not analyzed."]
+        return []
+
+    def insert_returning(
+        self, connection: Connection, source: sa.Table, rows: list[dict[str, Any]], key: str
+    ) -> list[Any]:
+        # MySQL has no RETURNING, and the ids of a bulk insert are not guaranteed to be
+        # consecutive, so rows whose key is needed are inserted one at a time.
+        statement = sa.insert(source)
+        keys = []
+        for row in rows:
+            keys.append(connection.execute(statement, row).lastrowid)
+        return keys
+
+    def refuse_unsafe_tables(self, tables: Sequence[Table]) -> None:
+        query = sa.text(
+            "SELECT table_name, engine FROM information_schema.tables "
+            "WHERE table_schema = coalesce(:s, database())"
+        )
+        with self.reading() as connection:
+            engines = {
+                row[0]: row[1] for row in connection.execute(query, {"s": self.requested_schema})
+            }
+        unsafe = [t.name for t in tables if (engines.get(t.name) or "InnoDB").lower() != "innodb"]
+        if unsafe:
+            raise SafetyError(
+                "These tables do not support transactions, so a failed run could not be rolled "
+                f"back: {', '.join(unsafe)}.",
+                suggestion="Convert them to InnoDB, or use: schemaviz generate --format sql",
+            )
+
+
+class MariaDBAdapter(MySQLAdapter):
+    dialect = "mariadb"
