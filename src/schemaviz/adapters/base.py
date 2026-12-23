@@ -75,6 +75,8 @@ class Adapter:
         self.requested_schema = schema
         self._read_engine: Engine | None = None
         self._write_engine: Engine | None = None
+        #: Reflected types that a logical kind cannot describe, such as a native enum.
+        self._native_types: dict[tuple[str, str], Any] = {}
 
     # -- connections ---------------------------------------------------------
     @property
@@ -294,6 +296,8 @@ class Adapter:
             type_ = type_.data_type
         auto = self._is_auto(raw, primary)
         facts = classify(type_, type_name)
+        if facts["kind"] in {Kind.ENUM, Kind.JSON, Kind.UNKNOWN}:
+            self._native_types[table, raw["name"]] = type_
         column = Column(
             name=raw["name"],
             type_name=type_name,
@@ -320,7 +324,7 @@ class Adapter:
             *(
                 sa.Column(
                     sa.sql.quoted_name(c.name, quote=True),
-                    sql_type(c),
+                    self._native_types.get((table.name, c.name)) or sql_type(c),
                     primary_key=c.name in table.primary_key,
                     autoincrement=c.auto,
                 )

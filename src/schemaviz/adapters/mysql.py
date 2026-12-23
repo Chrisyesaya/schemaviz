@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import Connection, Inspector
 
-from ..core.model import Table
+from ..core.model import Kind, Table
 from ..errors import SafetyError
 from .base import Adapter
 
@@ -73,3 +75,21 @@ class MySQLAdapter(Adapter):
 
 class MariaDBAdapter(MySQLAdapter):
     dialect = "mariadb"
+
+    def _table(self, connection: Connection, inspector: Inspector, name: str) -> Table:
+        """MariaDB stores JSON as LONGTEXT with a json_valid() constraint."""
+        table = super()._table(connection, inspector, name)
+        json_columns, checks = set(), []
+        for check in table.checks:
+            match = re.fullmatch(r"\(*\s*json_valid\(`([^`]+)`\)\s*\)*", check.sql.strip())
+            if match:
+                json_columns.add(match.group(1))
+            else:
+                checks.append(check)
+        for column in json_columns:
+            self._native_types[name, column] = sa.types.JSON()
+        columns = tuple(
+            replace(c, kind=Kind.JSON, length=None) if c.name in json_columns else c
+            for c in table.columns
+        )
+        return replace(table, columns=columns, checks=tuple(checks))
