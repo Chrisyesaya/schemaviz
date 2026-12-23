@@ -699,6 +699,13 @@ def _word(ctx: ColumnContext) -> Values:
     return _pool(ctx, "word")
 
 
+@generator("label")
+def _label(ctx: ColumnContext) -> RowFunction:
+    """A short name of two capitalized words."""
+    words = _pool(ctx, "word").fn
+    return lambda row: f"{words(row)} {words(row)}".title()
+
+
 @generator("slug")
 def _slug(ctx: ColumnContext) -> RowFunction:
     """A URL slug."""
