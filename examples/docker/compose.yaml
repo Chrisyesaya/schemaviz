@@ -1,0 +1,27 @@
+# A PostgreSQL database that is filled as soon as it is ready:
+#   docker compose -f examples/docker/compose.yaml run --rm seed
+# Remove everything again with: docker compose -f examples/docker/compose.yaml down --volumes
+services:
+  database:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: shop_dev
+    volumes:
+      # Stands in for your own migrations.
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      # The server restarts once during setup, so ask over TCP.
+      test: pg_isready -h 127.0.0.1 -U postgres -d shop_dev
+      interval: 2s
+      retries: 30
+
+  seed:
+    build:
+      context: ../..
+      dockerfile: examples/docker/Dockerfile
+    depends_on:
+      database: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://postgres:local-only@database:5432/shop_dev
+    command: [apply, --seed, "42", --confirm, shop_dev, --allow-host, database]

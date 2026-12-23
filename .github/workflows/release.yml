@@ -5,6 +5,8 @@ name: Release
 on:
   push:
     tags: ["v*.*.*"]
+  # A rehearsal: everything except creating the release.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,7 +24,8 @@ jobs:
           python-version: "3.12"
       - name: The tag, the package and the changelog must agree
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/schemaviz/__init__.py)"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version="${GITHUB_REF_NAME#v}"; fi
           grep -q "__version__ = \"$version\"" src/schemaviz/__init__.py
           uv run --no-project python scripts/release_notes.py "$version" > notes.md
       - run: uv sync --locked --all-extras
@@ -35,6 +38,7 @@ jobs:
           uv pip install --python /tmp/clean dist/*.whl
           /tmp/clean/bin/schemaviz --version
       - name: Create a draft release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "SchemaViz $GITHUB_REF_NAME" --notes-file notes.md

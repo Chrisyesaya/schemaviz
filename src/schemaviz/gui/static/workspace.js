@@ -182,12 +182,14 @@ export function workspace(root) {
     const id = `${table.name}-${c.name}`;
     const isReference = c.references.length > 0;
     const set = (key, value) => {
-      const next = { ...own };
+      // Read the rule again: another field of this row may have changed since it was drawn.
+      const next = { ...columnRule(table.name, c.name) };
       if (value === undefined) delete next[key]; else next[key] = value;
       setColumn(table.name, c.name, next);
     };
     const pick = h("select", { id: `f-${id}`, "aria-label": `Generator for ${c.name}`, disabled: c.filled_by === "database" && p?.role === "omitted", onchange: (e) => {
-      const keep = own.null_probability === undefined ? {} : { null_probability: own.null_probability };
+      const rate = columnRule(table.name, c.name)?.null_probability;
+      const keep = rate === undefined ? {} : { null_probability: rate };
       setColumn(table.name, c.name, e.target.value ? { ...keep, generator: e.target.value } : keep);
     } },
     h("option", { value: "" }, own.generator ? "Automatic" : automatic(p, c)),

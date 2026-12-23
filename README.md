@@ -1,18 +1,18 @@
 # SchemaViz
 
-**Generate realistic, relationally consistent test data from your database schema.**
+**Understand your schema. Generate better test data.**
 
 Point SchemaViz at an existing database. It reads the schema, works out the order of the
-tables, and produces rows that satisfy the foreign keys, unique keys and CHECK constraints
-it finds there. You do not write seed scripts, and you do not repair failed inserts.
+tables, and produces realistic rows that satisfy the foreign keys, unique keys and CHECK
+constraints it finds there. You do not write seed scripts, and you do not repair failed inserts.
 
-SchemaViz is a test data generator, not a diagram tool. It can print the relationships it
-found, but only to help you understand a plan.
+Use it from the terminal, from Python, or in a local browser interface. All three share one engine.
+SchemaViz is a test data generator; its diagram exists to help you understand a plan.
 
-> **Status: alpha (0.1.0), not published to PyPI yet.** See [supported databases](#supported-databases)
-> and [known limitations](docs/limitations.md).
+![The generation workspace with column rules and a live preview](docs/images/gui-generate.png)
 
-![A generation plan in the terminal](docs/images/plan.svg)
+> **Status: release candidate for 0.1.0, not published to PyPI yet.** See
+> [supported databases](#supported-databases) and [known limitations](docs/limitations.md).
 
 ## Why use it
 
@@ -30,7 +30,7 @@ found, but only to help you understand a plan.
 
 ## Quickstart
 
-Until the first release, install from a checkout. Python 3.10 or newer is required.
+Python 3.10 or newer is required. Until the first release, install from a checkout:
 
 ```bash
 git clone https://github.com/Chrisyesaya/schemaviz
@@ -39,24 +39,44 @@ pip install .                 # SQLite
 pip install ".[postgres]"     # or: mysql, mssql
 ```
 
-Create a small database to try it on, or use your own development database:
+Use your own development database, or create a small one to try:
 
 ```bash
 python -c "import sqlite3; sqlite3.connect('shop_dev.db').executescript(open('examples/shop.sql').read())"
 export DATABASE_URL=sqlite:///shop_dev.db        # PowerShell: $env:DATABASE_URL = "sqlite:///shop_dev.db"
 ```
 
+**In the browser**
+
 ```bash
-schemaviz connect                          # test the connection
+schemaviz ui
+```
+
+**In the terminal**
+
+```bash
 schemaviz inspect                          # tables, keys and relationships
-schemaviz plan                             # what would be generated
+schemaviz plan                             # what would be generated, and in which order
 schemaviz preview                          # sample rows, nothing is written
 schemaviz generate --format csv            # files in ./schemaviz-data
 schemaviz apply --confirm shop_dev.db      # insert, in one transaction
 schemaviz verify                           # check every constraint in the database
 ```
 
-![Preview of generated rows](docs/images/preview.svg)
+**In Python**
+
+```python
+from schemaviz import SchemaViz
+
+with SchemaViz.from_env("DATABASE_URL") as app:
+    dataset = app.generate(tables={"users": 100, "orders": 500}, seed=12345)
+    print(dataset.preview(3)["users"])
+    dataset.export("json", "./fixtures")
+```
+
+Applications in any language can use the JSON, CSV and SQL files, or the rows in the database.
+
+![A generation plan in the terminal](docs/images/plan.svg)
 
 ## Adjust what you need
 
@@ -87,20 +107,6 @@ tables:
 
 All options are in the [configuration guide](docs/configuration.md).
 
-## Use it from Python
-
-```python
-from schemaviz import SchemaViz
-
-with SchemaViz("sqlite:///shop_dev.db", {"generation": {"seed": 7}}) as viz:
-    print(viz.preview(3)["users"])
-    viz.generate("fixtures", format="json")
-    viz.apply(confirm="shop_dev.db")
-    assert viz.verify().ok
-```
-
-Applications in any language can use the JSON, CSV and SQL output, or the rows in the database.
-
 ## Supported databases
 
 | Database | Status | Extra |
@@ -111,21 +117,21 @@ Applications in any language can use the JSON, CSV and SQL output, or the rows i
 | MariaDB 11.4 | Tested against a real server | `mysql` |
 | SQL Server 2022 | Tested against a real server | `mssql` |
 
-The same [integration tests](tests/integration/test_databases.py) run on each of them in CI.
-Other versions may work but are not tested. Connection examples are in the
-[database guide](docs/databases.md).
+The same [integration tests](tests/integration) run on each of them in CI, including types that exist
+in one engine only. Other versions may work but are not tested. Details and connection examples are
+in the [database guide](docs/DATABASE_SUPPORT.md).
 
 ## Documentation
 
-[Installation](docs/installation.md) ·
-[Databases](docs/databases.md) ·
-[Configuration](docs/configuration.md) ·
-[Safety](docs/safety.md) ·
-[CI/CD](docs/ci.md) ·
-[Reproducibility](docs/reproducibility.md) ·
-[Limitations](docs/limitations.md) ·
-[Architecture](docs/ARCHITECTURE.md) ·
-[Comparison with other tools](docs/COMPETITIVE_ANALYSIS.md)
+| Start | Use | Understand |
+| --- | --- | --- |
+| [Quickstart](docs/QUICKSTART.md) | [Command line](docs/CLI.md) | [Safety](docs/safety.md) |
+| [Installation](docs/installation.md) | [Python SDK](docs/SDK.md) | [Reproducibility](docs/reproducibility.md) |
+| [Databases](docs/DATABASE_SUPPORT.md) | [Graphical interface](docs/GUI.md) | [Limitations](docs/limitations.md) |
+| [Configuration](docs/configuration.md) | [CI/CD](docs/ci.md) and [Docker](docs/docker.md) | [Architecture](docs/ARCHITECTURE.md), [performance](docs/performance.md) |
+
+Other tools solve parts of this problem. Our [comparison](docs/COMPETITIVE_ANALYSIS.md) says what they
+do better.
 
 ## Contributing
 

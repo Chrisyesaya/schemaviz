@@ -48,7 +48,7 @@ One schema and one seed is a small sample. It shows where problems occur, not ho
 - DBSprout accepts many schema formats and validates its own output honestly.
 - ddl2data works without a database and supports Parquet and DynamoDB.
 
-SchemaViz has none of these: no schema files as input, no GUI, no Parquet.
+SchemaViz does not read schema files and does not write Parquet.
 
 ## Gaps
 
@@ -80,6 +80,6 @@ prominent, `shashank025/schemaviz`, has 10 stars. `gitstq/SchemaViz` uses the sa
 describes itself as a schema visualization engine for the same databases. "Viz" also suggests
 visualization to new users. Trademarks and domains were not checked.
 
-The owner chose the name SchemaViz, and it has not been changed. Before the public release the owner
-should decide whether to keep it. If not, names that say "data" rather than "diagram" would be
+The owner knows this and decided on 2026-12-23 to keep the name SchemaViz. The README therefore says
+early that this is a test data generator. If the name ever has to change, names that say "data" rather than "diagram" would be
 clearer, for example *Relseed*, *Schemaseed* or *Rowsmith*. Their availability has not been checked.

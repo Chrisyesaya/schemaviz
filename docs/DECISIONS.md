@@ -35,5 +35,19 @@ rowid alias, and SQLite stores NULL when it is left out.
 
 **11. pymssql for SQL Server.** It installs without a system ODBC driver.
 
-**12. The product name stays SchemaViz**, as the owner decided. The risk of confusion is documented for the owner in the
+**12. The interface uses the standard library and plain JavaScript.** It works after a normal install,
+offline, without a build step or another web framework to keep secure. The cost is a little more code
+of our own.
+
+**13. The interface runs on the local machine only.** A random token, and checks of the Host and Origin
+headers, keep other websites and other users out. Making it reachable from a network would need real
+user accounts.
+
+**14. Datasets are descriptions.** `generate()` without a folder returns an object that generates rows
+when they are used. Determinism makes this safe, and nothing large stays in memory.
+
+**15. Bulk sizes come from measurements.** 100 rows for one UPDATE was the best or close to it on all
+five servers; 500 was slower than single rows on SQL Server.
+
+**16. The product name stays SchemaViz**, as the owner decided. The risk of confusion is documented for the owner in the
 [competitive analysis](COMPETITIVE_ANALYSIS.md#name).

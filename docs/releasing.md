@@ -14,6 +14,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 4. The release workflow checks that tag, package and changelog agree, runs the tests, builds the
    wheel and the source archive, installs the wheel, and creates a **draft** GitHub release.
+   You can rehearse this without a tag: run the *Release* workflow by hand. It does everything except
+   creating the release.
 5. The owner reviews the draft and publishes it.
 
 Publishing to PyPI is deliberately not automated. It needs the owner's explicit approval each time.
@@ -22,7 +24,9 @@ add a job with a protected environment, instead of storing a token.
 
 ## Before the first public release
 
-- [ ] Decide about the name: see [the naming findings](COMPETITIVE_ANALYSIS.md#name).
+- [x] The owner decided to keep the name, knowing [the naming findings](COMPETITIVE_ANALYSIS.md#name).
+- [ ] The owner accepts that early commits contain a personal email address. Later ones use GitHub's
+      noreply address.
 - [ ] The owner approves making the repository public.
 - [ ] The owner approves the PyPI upload.
 - [ ] Private vulnerability reporting is enabled in the repository settings.

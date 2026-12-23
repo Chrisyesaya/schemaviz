@@ -18,7 +18,7 @@ SchemaViz reports what it cannot do in `inspect` and `plan`. This page is the fu
 
 - One schema per run. References to other schemas stay NULL, or stop the plan when mandatory.
 - Circular references need a nullable column. Mandatory cycles work only as described in the
-  [database guide](databases.md).
+  [database guide](DATABASE_SUPPORT.md).
 - A mandatory self-reference to a database-generated key cannot be satisfied.
 
 **Values**
@@ -30,6 +30,11 @@ SchemaViz reports what it cannot do in `inspect` and `plan`. This page is the fu
   names come from Faker and are not checked against the city.
 - Phone numbers are guaranteed fictional only for `en_US` and `en_CA`. For other locales, Faker
   invents them.
+
+**Interface**
+
+- `schemaviz ui` holds one connection at a time and does not run in a container.
+- A preview generates the whole dataset, so large ones are loaded on request.
 
 **Scale**
 
