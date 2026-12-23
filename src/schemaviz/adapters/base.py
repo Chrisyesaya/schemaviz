@@ -242,7 +242,7 @@ class Adapter:
     def _unique_keys(self, inspector: Inspector, name: str, notes: list[str]) -> list[UniqueKey]:
         schema = self.requested_schema
         found: dict[frozenset[str], UniqueKey] = {}
-        for item in inspector.get_unique_constraints(name, schema=schema):
+        for item in self._unique_constraints(inspector, name):
             columns = tuple(item["column_names"])
             found.setdefault(frozenset(columns), UniqueKey(columns, item.get("name")))
         for index in inspector.get_indexes(name, schema=schema):
@@ -263,6 +263,9 @@ class Adapter:
             columns = tuple(str(c) for c in names)
             found.setdefault(frozenset(columns), UniqueKey(columns, index.get("name")))
         return list(found.values())
+
+    def _unique_constraints(self, inspector: Inspector, name: str) -> list[Any]:
+        return list(inspector.get_unique_constraints(name, schema=self.requested_schema))
 
     def _checks(
         self, connection: Connection, inspector: Inspector, name: str, notes: list[str]

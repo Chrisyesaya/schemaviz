@@ -20,6 +20,11 @@ class SQLServerAdapter(Adapter):
     def _object(self, name: str) -> dict[str, Any]:
         return {"t": name, "s": self.requested_schema}
 
+    def _unique_constraints(self, inspector: Inspector, name: str) -> list[Any]:
+        # SQLAlchemy does not reflect them here, but SQL Server backs each one with a unique
+        # index, which the shared code reads.
+        return []
+
     def _checks(
         self, connection: Connection, inspector: Inspector, name: str, notes: list[str]
     ) -> list[Check]:
