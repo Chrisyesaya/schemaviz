@@ -57,6 +57,26 @@ def test_from_connection_to_verified_rows(page, shop, tmp_path) -> None:
     connection.close()
 
 
+def test_quick_edits_do_not_undo_each_other(page, shop) -> None:
+    """Regression: a second option was saved on top of the rule from before the first one."""
+    open_database(page)
+    page.get_by_role("link", name="Generate data").click()
+    page.get_by_role("button", name="users", exact=True).click()
+    page.get_by_label("Generator for status").select_option("choice")
+    page.get_by_text("generator 'choice' needs values").wait_for()
+    # Slow answers keep the old fields on the screen between the two edits.
+    page.evaluate(
+        "() => { const real = fetch; window.fetch = async (...a) => "
+        "{ await new Promise((r) => setTimeout(r, 600)); return real(...a); }; }"
+    )
+    page.get_by_label("values *").fill("active, inactive")
+    page.get_by_label("weights").fill("9, 1")
+    page.get_by_label("weights").press("Tab")
+    page.get_by_role("table", name="Preview of users").wait_for()
+    assert page.get_by_label("values *").input_value() == "active, inactive"
+    assert page.get_by_label("weights").input_value() == "9, 1"
+
+
 def test_settings_survive_a_reload(page, shop) -> None:
     open_database(page)
     page.get_by_role("link", name="Generate data").click()

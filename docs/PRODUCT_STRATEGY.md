@@ -21,7 +21,8 @@ Each point follows from a gap in the [competitive analysis](COMPETITIVE_ANALYSIS
 
 ## What we do not compete on
 
-AI features, web interfaces, schema file formats, and anonymizing production data.
+AI features, hosted services, and anonymizing production data. The local interface exists to make plans
+easy to review, not to replace a database client.
 
 ## How we will know it works
 

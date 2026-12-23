@@ -3,6 +3,7 @@
 ```mermaid
 flowchart LR
     CLI[cli.py] --> SDK[sdk.py]
+    GUI[gui/] --> SDK
     SDK --> Adapters[adapters/]
     Adapters -->|DatabaseSchema| Planner[core/planner.py]
     Config[config.py] --> Planner
@@ -29,6 +30,10 @@ rows, and can be tested with schemas written by hand.
 | `adapters/` | Inspection, read-only connections and engine differences |
 | `linking.py` | How database-assigned keys travel through references |
 | `apply.py`, `export.py`, `verify.py` | Insert, write files, check a live database |
+| `sdk.py`, `dataset.py` | Public Python API |
+| `gui/server.py` | Local HTTP server: token, Host and Origin checks, static files |
+| `gui/service.py`, `gui/store.py` | What the interface can do; saved connections and recent runs |
+| `gui/static/` | The interface: plain JavaScript modules, no build step, no external files |
 | `safety.py` | Whether a target may be written to |
 
 ## How the difficult parts work
@@ -49,6 +54,11 @@ deferrable.
 database assign the real keys, reads them back, and translates every column whose value comes from
 such a key, also through several levels. Sequences therefore stay correct, and existing rows are
 never in the way. SQL exports contain explicit keys and move PostgreSQL sequences at the end.
+
+**Reading keys back.** PostgreSQL, SQLite and SQL Server return generated keys with the insert. MySQL
+has no such feature, so the adapter reads all keys above the previous maximum inside a REPEATABLE READ
+snapshot, which cannot contain rows of other sessions. Links are then written with one UPDATE for 100
+rows.
 
 **Validation.** The validator recomputes all rules without using engine state. It shares the inspected
 schema, though, so it cannot see a constraint that inspection missed. The database is the last check,

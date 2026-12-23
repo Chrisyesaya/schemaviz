@@ -27,6 +27,10 @@ The variables are `SCHEMAVIZ_TEST_POSTGRES`, `_MYSQL`, `_MARIADB` and `_MSSQL`.
 On Windows, a very deep checkout path can exceed the length limit for DLLs. If imports fail with
 "The filename or extension is too long", use a shorter path or set `UV_PROJECT_ENVIRONMENT`.
 
+Tests of the graphical interface need a browser: run `uv run playwright install chromium` once, or set
+`SCHEMAVIZ_TEST_BROWSER=msedge` or `chrome` to use an installed one. Then run
+`uv run pytest tests/gui`. The interface has no build step; edit `src/schemaviz/gui/static` and reload.
+
 ## Where things are
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the map. Good places to start:
@@ -39,6 +43,8 @@ On Windows, a very deep checkout path can exceed the length limit for DLLs. If i
 
 ## Rules
 
+- After changing a command, run `uv run python scripts/cli_reference.py`. After changing the interface,
+  run `uv run python scripts/gui_screenshots.py`.
 - Fix a bug together with a regression test. Do not weaken a test to make it pass.
 - Say so when a constraint cannot be understood. A silent guess is a bug.
 - `core/` must not import a database driver or SQLAlchemy.

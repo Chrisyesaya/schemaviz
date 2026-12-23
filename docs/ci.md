@@ -49,6 +49,8 @@ test:
     - ./run-your-tests.sh
 ```
 
+For a complete container setup, see [Docker](docker.md).
+
 ## Locally, with pytest
 
 ```python

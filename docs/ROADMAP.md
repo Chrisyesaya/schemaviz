@@ -2,20 +2,20 @@
 
 ## Done: 0.1.0 (MVP)
 
-Core engine, five database adapters, CLI, Python API, exports, transactional insert, verification.
+Core engine, five database adapters, CLI, Python SDK, local graphical interface, exports,
+transactional bulk insert, verification.
 
 ## Next: 0.2
 
 - Schema files as input (`CREATE TABLE`), for projects without a running database
 - Arrays and intervals
-- Benchmarks for client/server engines, and faster key retrieval on MariaDB
+- Faster inserts on SQL Server, where the driver is the limit
 - Value distributions in the validation report
 - Several schemas in one run
 
 ## Later
 
 - Oracle and CockroachDB
-- A local, read-only schema explorer
 - Parquet export
 - Optional AI-assisted rules, never required and never on by default
 

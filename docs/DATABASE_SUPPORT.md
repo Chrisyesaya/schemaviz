@@ -1,4 +1,16 @@
-# Connecting to a database
+# Database support
+
+| Database | Tested versions | Where |
+| --- | --- | --- |
+| SQLite | the version bundled with Python 3.10 to 3.14 | Linux, macOS, Windows |
+| PostgreSQL | 14, 17 | CI |
+| MySQL | 8.4 | CI |
+| MariaDB | 11.4 | CI |
+| SQL Server | 2022 | CI |
+
+The tests insert into real servers, load the exported SQL, and verify every constraint afterwards.
+
+## Connecting
 
 SchemaViz takes a [SQLAlchemy URL](https://docs.sqlalchemy.org/en/20/core/engines.html#database-urls).
 Keep it in an environment variable, so that the password stays out of your shell history:
@@ -32,7 +44,23 @@ Use `--schema NAME`, or `database.schema` in the configuration, for a schema oth
 | Inspection is read-only | file opened read-only | read-only transaction | read-only session | only SELECT statements; not enforced |
 | Whole run rolls back on failure | yes | yes | InnoDB only; other tables are refused | yes |
 | Mandatory circular references | yes, checked at commit | if DEFERRABLE | no | no |
-| Rows whose key is needed later | bulk | bulk | one statement per row, slower | bulk |
+
+## Types
+
+| Kind | SQLite | PostgreSQL | MySQL, MariaDB | SQL Server |
+| --- | --- | --- | --- | --- |
+| Numbers, text, dates, times | yes | yes, with `money` | yes, with `year` | yes, with `money` |
+| Boolean | yes | yes | `tinyint(1)` | `bit` |
+| Time zones | no such type | `timestamptz`, stored as UTC | `timestamp`, session time zone | `datetimeoffset` |
+| UUID | as text | yes | as text; MariaDB `uuid` untested | `uniqueidentifier` |
+| JSON | yes | `json`, `jsonb` | yes | as text |
+| Enumerations | CHECK list | `enum`, domains | `enum`; `set` gets one member | CHECK list |
+| Binary | yes | `bytea` | yes | `varbinary` |
+| Computed columns, `rowversion` | left to the database | left to the database | left to the database | left to the database |
+| Arrays, intervals, network, geometry, XML | | NULL or default, or needs a rule | NULL or default, or needs a rule | NULL or default, or needs a rule |
+
+Constraints are read from the system catalog where the usual reflection misses them: inline UNIQUE and
+CHECK in SQLite, CHECK next to a column in MariaDB, and all CHECK constraints in SQL Server.
 
 ## Permissions
 

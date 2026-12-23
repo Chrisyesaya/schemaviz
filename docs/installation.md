@@ -17,4 +17,4 @@ Drivers are optional, so that you install only what you use:
 | MySQL, MariaDB | `pip install ".[mysql]"` | PyMySQL |
 | SQL Server | `pip install ".[mssql]"` | pymssql |
 
-Check the result with `schemaviz --version`, then follow the [quickstart](../README.md#quickstart).
+Check the result with `schemaviz --version`, then follow the [quickstart](QUICKSTART.md).

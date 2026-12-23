@@ -28,6 +28,8 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pip-audit --skip-editable
+      - run: uv run python scripts/cli_reference.py --check
+      - run: uv run python scripts/check_links.py
 
   tests:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
@@ -150,6 +152,19 @@ jobs:
         env:
           BENCHMARK_URL: ${{ matrix.url }}
         run: uv run python benchmarks/run.py 1000 20000 | tee -a "$GITHUB_STEP_SUMMARY"
+
+  docker:
+    name: Docker example
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_FILE: examples/docker/compose.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose run --rm seed
+      - run: docker compose run --rm seed verify --expect customers=100 --expect orders=100
+      - if: always()
+        run: docker compose down --volumes
 
   package:
     name: Build and install the package

@@ -27,9 +27,11 @@ the last one you need.
 | Verify a database | `test_verify_finds_real_violations` |
 | Reproducible by seed | `test_same_seed_same_data_whatever_the_batch_size` |
 | Credentials stay private | `test_connection_errors_hide_the_password`, `test_password_in_the_file_is_refused_without_echoing_it` |
+| Graphical interface with the same engine and safety rules | `tests/gui` |
+| Python SDK with reusable datasets | `test_documented_example` |
 | 100,000 rows in seconds | [performance](performance.md) |
 
 ## Out of scope for the MVP
 
-GUI, schema files as input, several schemas in one run, arrays and geometry, distribution checks,
+Schema files as input, several schemas in one run, arrays and geometry, distribution checks,
 anonymization, Oracle and CockroachDB.
