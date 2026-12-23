@@ -1,0 +1,27 @@
+name: Bug report
+description: Something fails, or generated data breaks a constraint
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please do not include real data, credentials or connection URLs.
+  - type: textarea
+    id: schema
+    attributes:
+      label: Smallest schema that shows the problem
+      description: CREATE TABLE statements. Rename tables and columns if they are confidential.
+      render: sql
+    validations: { required: true }
+  - type: textarea
+    id: command
+    attributes:
+      label: Command, configuration and output
+      description: Add `--debug` before the command name for a full traceback.
+      render: shell
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: schemaviz 0.1.0, Python 3.12, PostgreSQL 17, Ubuntu
+    validations: { required: true }

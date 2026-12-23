@@ -1,0 +1,160 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, format, types, dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --all-extras
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pip-audit --skip-editable
+
+  tests:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        include:
+          - { os: windows-latest, python: "3.12" }
+          - { os: macos-latest, python: "3.12" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --all-extras
+      # The servers have their own job below.
+      - run: uv run pytest -n auto -m "not postgres and not mysql and not mssql"
+
+  databases:
+    name: Integration (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: PostgreSQL 17
+            image: postgres:17
+            port: "5432:5432"
+            health: pg_isready -U postgres
+            marker: postgres
+            select: postgresql
+            variable: SCHEMAVIZ_TEST_POSTGRES
+            url: postgresql+psycopg://postgres:Test-only-1@127.0.0.1:5432/schemaviz_test
+          - name: PostgreSQL 14
+            image: postgres:14
+            port: "5432:5432"
+            health: pg_isready -U postgres
+            marker: postgres
+            select: postgresql
+            variable: SCHEMAVIZ_TEST_POSTGRES
+            url: postgresql+psycopg://postgres:Test-only-1@127.0.0.1:5432/schemaviz_test
+          - name: MySQL 8.4
+            image: mysql:8.4
+            port: "3306:3306"
+            health: mysqladmin ping -h 127.0.0.1 -pTest-only-1
+            marker: mysql
+            select: mysql
+            variable: SCHEMAVIZ_TEST_MYSQL
+            url: mysql+pymysql://root:Test-only-1@127.0.0.1:3306/schemaviz_test
+          - name: MariaDB 11.4
+            image: mariadb:11.4
+            port: "3306:3306"
+            health: healthcheck.sh --connect --innodb_initialized
+            marker: mysql
+            select: mariadb
+            variable: SCHEMAVIZ_TEST_MARIADB
+            url: mariadb+pymysql://root:Test-only-1@127.0.0.1:3306/schemaviz_test
+          - name: SQL Server 2022
+            image: mcr.microsoft.com/mssql/server:2022-latest
+            port: "1433:1433"
+            health: /opt/mssql-tools18/bin/sqlcmd -C -U sa -P Test-only-1 -Q 'SELECT 1'
+            marker: mssql
+            select: mssql
+            variable: SCHEMAVIZ_TEST_MSSQL
+            url: mssql+pymssql://sa:Test-only-1@127.0.0.1:1433/schemaviz_test
+    services:
+      database:
+        image: ${{ matrix.image }}
+        ports: ["${{ matrix.port }}"]
+        # Throwaway credentials for a container that lives as long as this job.
+        env:
+          POSTGRES_PASSWORD: Test-only-1
+          POSTGRES_DB: schemaviz_test
+          MYSQL_ROOT_PASSWORD: Test-only-1
+          MYSQL_DATABASE: schemaviz_test
+          MARIADB_ROOT_PASSWORD: Test-only-1
+          MARIADB_DATABASE: schemaviz_test
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Test-only-1
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --all-extras
+      - name: Create the test database
+        if: matrix.marker == 'mssql'
+        run: >-
+          uv run python -c "import pymssql;
+          c = pymssql.connect('127.0.0.1', 'sa', 'Test-only-1', autocommit=True);
+          c.cursor().execute('CREATE DATABASE schemaviz_test')"
+      - name: Run the integration tests
+        env:
+          TEST_URL: ${{ matrix.url }}
+        run: |
+          export ${{ matrix.variable }}="$TEST_URL"
+          uv run pytest tests/integration/test_databases.py -m ${{ matrix.marker }} -k ${{ matrix.select }}
+
+  package:
+    name: Build and install the package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv build
+      - run: uvx twine check --strict dist/*
+      - name: Run the quickstart from the built wheel
+        run: |
+          uv venv /tmp/clean
+          uv pip install --python /tmp/clean dist/*.whl
+          sqlite3 dev.db < examples/shop.sql
+          export DATABASE_URL=sqlite:///dev.db PATH=/tmp/clean/bin:$PATH
+          schemaviz connect
+          schemaviz init
+          schemaviz plan
+          schemaviz preview
+          schemaviz generate --format sql
+          schemaviz apply --confirm dev.db
+          schemaviz verify --expect users=100
