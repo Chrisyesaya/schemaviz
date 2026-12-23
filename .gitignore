@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+dist/
+build/
+*.egg-info/
+
+# Never commit connection details or local databases
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+
+# Tool output
+schemaviz-data/
+schemaviz-run.json
+/schemaviz.yaml
