@@ -1,0 +1,40 @@
+# Prepares a draft GitHub release from a version tag. It never publishes to PyPI:
+# see docs/releasing.md for the manual step that needs the owner's approval.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: The tag, the package and the changelog must agree
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "__version__ = \"$version\"" src/schemaviz/__init__.py
+          uv run --no-project python scripts/release_notes.py "$version" > notes.md
+      - run: uv sync --locked --all-extras
+      - run: uv run pytest -n auto -m "not postgres and not mysql and not mssql"
+      - run: uv build
+      - run: uvx twine check --strict dist/*
+      - name: Install the wheel and run it
+        run: |
+          uv venv /tmp/clean
+          uv pip install --python /tmp/clean dist/*.whl
+          /tmp/clean/bin/schemaviz --version
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "SchemaViz $GITHUB_REF_NAME" --notes-file notes.md
