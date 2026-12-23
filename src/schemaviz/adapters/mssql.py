@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection, Inspector
 
-from ..core.model import Check
+from ..core.model import Check, Column
 from .base import Adapter
 
 
@@ -19,6 +20,17 @@ class SQLServerAdapter(Adapter):
 
     def _object(self, name: str) -> dict[str, Any]:
         return {"t": name, "s": self.requested_schema}
+
+    def _column(
+        self, connection: Connection, table: str, raw: dict[str, Any], primary: tuple[str, ...]
+    ) -> tuple[Column, list[Check]]:
+        column, checks = super()._column(connection, table, raw, primary)
+        native = type(raw["type"]).__name__
+        if native in {"ROWVERSION", "TIMESTAMP"}:  # a counter, not a time
+            column = replace(column, generated=True)
+        elif native == "TINYINT":  # the only unsigned integer of SQL Server
+            column = replace(column, min_int=0, max_int=255)
+        return column, checks
 
     def _unique_constraints(self, inspector: Inspector, name: str) -> list[Any]:
         # SQLAlchemy does not reflect them here, but SQL Server backs each one with a unique

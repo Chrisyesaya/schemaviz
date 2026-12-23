@@ -17,6 +17,9 @@ from .model import Column, DatabaseSchema, ForeignKey, Kind, Table
 from .pools import Pools
 from .rng import stream
 
+#: How often each parent is referenced: at random, in equal shares, or a few very often.
+DISTRIBUTIONS = ("uniform", "even", "skewed")
+
 
 @dataclass(frozen=True)
 class Issue:
@@ -252,13 +255,15 @@ class _Planner:
     ) -> tuple[list[ForeignKey], list[ForeignKey]]:
         active: list[ForeignKey] = []
         empty: list[ForeignKey] = []
-        ruled = set(rule.columns) if rule else set()
+        ruled = {
+            name
+            for name, own in (rule.columns.items() if rule else ())
+            if own.generator not in {None, "reference"}
+        }
         for fk in table.foreign_keys:
             nullable = fk_is_nullable(table, fk)
             label = ", ".join(fk.columns)
-            if ruled & set(fk.columns) and any(
-                rule.columns[c].generator for c in ruled & set(fk.columns)
-            ):
+            if ruled & set(fk.columns):
                 self.add(
                     "warning",
                     table.name,
@@ -396,6 +401,11 @@ class _Planner:
                 return 0.0
             return self.config.generation.null_probability
 
+        if own and own.generator == "reference":
+            self.distribution(table, column, own.params, column.name in fk_columns)
+            return finish(
+                "foreign_key", params=own.params, source="config", null_probability=null_rate()
+            )
         if own and own.generator:
             return finish(
                 "generator",
@@ -442,6 +452,20 @@ class _Planner:
             source=choice.source,
             null_probability=null_rate(),
         )
+
+    def distribution(
+        self, table: Table, column: Column, params: dict[str, Any], is_reference: bool
+    ) -> None:
+        where = f"{table.name}.{column.name}"
+        if not is_reference:
+            raise ConfigError(f"{where}: 'reference' needs a foreign key that is generated.")
+        if set(params) - {"distribution"} or params.get("distribution", "uniform") not in (
+            DISTRIBUTIONS
+        ):
+            raise ConfigError(
+                f"{where}: 'reference' accepts only 'distribution'.",
+                suggestion=f"Use one of: {', '.join(DISTRIBUTIONS)}.",
+            )
 
     # -- whole-table checks --------------------------------------------------
     def capacity(self, plan: TablePlan, plans: dict[str, TablePlan]) -> None:

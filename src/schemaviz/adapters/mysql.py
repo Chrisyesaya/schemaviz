@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import Connection, Inspector
 
-from ..core.model import Table
+from ..core.model import Check, Kind, Table
 from ..errors import SafetyError
 from .base import Adapter
 
@@ -28,7 +30,16 @@ class MySQLAdapter(Adapter):
             and getattr(raw["type"], "display_width", 0) == 1
         ):
             raw["type"] = sa.types.Boolean()
-        return super()._column(connection, table, raw, primary)
+        column, checks = super()._column(connection, table, raw, primary)
+        native = type(raw["type"]).__name__
+        if native == "SET":  # filled with one member, which is always valid
+            self._native_types[table, column.name] = raw["type"]
+            values = tuple(raw["type"].values)
+            column = replace(column, kind=Kind.ENUM, enum_values=values, length=None)
+        elif native == "YEAR":
+            column = replace(column, kind=Kind.INTEGER, min_int=1970, max_int=2026)
+            self._native_types.pop((table, column.name), None)
+        return column, checks
 
     def _extra_notes(self, connection: Connection, name: str) -> list[str]:
         count = connection.scalar(
@@ -73,3 +84,35 @@ class MySQLAdapter(Adapter):
 
 class MariaDBAdapter(MySQLAdapter):
     dialect = "mariadb"
+
+    def _checks(
+        self, connection: Connection, inspector: Inspector, name: str, notes: list[str]
+    ) -> list[Check]:
+        # Reflection misses constraints that are written next to a column.
+        rows = connection.execute(
+            sa.text(
+                "SELECT check_clause, constraint_name FROM information_schema.check_constraints "
+                "WHERE constraint_schema = coalesce(:s, database()) AND table_name = :t "
+                "ORDER BY constraint_name"
+            ),
+            {"t": name, "s": self.requested_schema},
+        )
+        return [Check(row[0], row[1]) for row in rows]
+
+    def _table(self, connection: Connection, inspector: Inspector, name: str) -> Table:
+        """MariaDB stores JSON as LONGTEXT with a json_valid() constraint."""
+        table = super()._table(connection, inspector, name)
+        json_columns, checks = set(), []
+        for check in table.checks:
+            match = re.fullmatch(r"\(*\s*json_valid\(`([^`]+)`\)\s*\)*", check.sql.strip())
+            if match:
+                json_columns.add(match.group(1))
+            else:
+                checks.append(check)
+        for column in json_columns:
+            self._native_types[name, column] = sa.types.JSON()
+        columns = tuple(
+            replace(c, kind=Kind.JSON, length=None) if c.name in json_columns else c
+            for c in table.columns
+        )
+        return replace(table, columns=columns, checks=tuple(checks))

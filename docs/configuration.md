@@ -72,7 +72,12 @@ their key columns, and columns that you copy with `from_parent`.
 | `from_parent` | `column`, `via` | `{ generator: from_parent, column: total_amount }` |
 | `constant` | `value` | `{ generator: constant, value: EUR }` |
 | `faker` | `method` and its arguments | `{ generator: faker, method: license_plate }` |
+| `reference` | `distribution` | `{ generator: reference, distribution: skewed }` on a foreign key |
 | `default` | | leave the column to the database default |
+
+`reference` controls how often parents are used: `uniform` (at random, the default), `even` (equal
+shares) or `skewed` (a few parents get most of the rows, like real customers). It has no effect on
+references inside a unique key made only of references.
 
 Columns of one row agree with each other: first name, last name, username and email belong to one
 person, and city, state, postal code and country to one place. A row is never created before the
