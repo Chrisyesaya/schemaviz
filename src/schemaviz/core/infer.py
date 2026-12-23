@@ -163,6 +163,8 @@ def _by_name(
                 generator = "decimal"
             return _ranged(generator, low, high, hints)
         return Choice(generator, dict(params), "name")
+    if kind in TEXT and re.search(r"(^|_)(name|label)$", name) and (column.length or 99) >= 20:
+        return Choice("label", {}, "name")
     if name in {"status", "state"} and kind in TEXT and not column.has_default:
         return Choice("choice", {"values": ["active", "inactive", "pending"]}, "name")
     return None

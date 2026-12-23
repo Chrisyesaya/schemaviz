@@ -52,6 +52,7 @@ dev = [
   "mypy>=1.11",
   "pip-audit>=2.7",
   "pixeltable-pgserver>=0.7; sys_platform != 'darwin' or platform_machine == 'arm64'",
+  "playwright>=1.47",
   "psycopg[binary]>=3.1.18",
   "pymssql>=2.3",
   "pymysql>=1.1.1",
@@ -75,6 +76,7 @@ markers = [
   "postgres: needs a PostgreSQL server",
   "mysql: needs a MySQL or MariaDB server",
   "mssql: needs a SQL Server instance",
+  "browser: needs a browser for Playwright",
 ]
 
 [tool.ruff]

@@ -26,7 +26,7 @@ jobs:
           grep -q "__version__ = \"$version\"" src/schemaviz/__init__.py
           uv run --no-project python scripts/release_notes.py "$version" > notes.md
       - run: uv sync --locked --all-extras
-      - run: uv run pytest -n auto -m "not postgres and not mysql and not mssql"
+      - run: uv run pytest -n auto -m "not postgres and not mysql and not mssql and not browser"
       - run: uv build
       - run: uvx twine check --strict dist/*
       - name: Install the wheel and run it

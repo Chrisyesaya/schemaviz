@@ -544,6 +544,28 @@ def verify(
 
 
 @app.command()
+def ui(
+    port: Annotated[int, typer.Option("--port", min=0, max=65535, help="0 picks a free port.")] = 0,
+    browser: Annotated[
+        bool, typer.Option("--browser/--no-browser", help="Open the default browser.")
+    ] = True,
+) -> None:
+    """Open the graphical interface. It runs on this machine only."""
+    from .gui import serve
+
+    def announce(url: str) -> None:
+        typer.echo(f"SchemaViz is running at {url}")
+        typer.echo("Keep this address private. Press Ctrl+C to stop.")
+
+    try:
+        serve(port, open_browser=browser, announce=announce)
+    except OSError as exc:
+        raise ConfigError(
+            f"Port {port} is not available: {exc.strerror}", suggestion="Use another --port."
+        ) from None
+
+
+@app.command()
 def generators(plugin: PluginOption = None) -> None:
     """List the available value generators and their parameters."""
     for module in plugin or []:

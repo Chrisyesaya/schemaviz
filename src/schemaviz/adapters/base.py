@@ -158,6 +158,13 @@ class Adapter:
             if engine is not None:
                 engine.dispose()
 
+    def schema_names(self) -> list[str]:
+        """Schemas that the user can choose from."""
+        with self.reading() as connection:
+            names = sa.inspect(connection).get_schema_names()
+        hidden = {"information_schema", "mysql", "performance_schema", "sys", "guest"}
+        return sorted(n for n in names if n not in hidden and not n.startswith(("pg_", "db_")))
+
     # -- inspection ----------------------------------------------------------
     def inspect(self) -> DatabaseSchema:
         """Read schema metadata. Never reads rows."""

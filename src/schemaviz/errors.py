@@ -32,5 +32,9 @@ class SafetyError(SchemaVizError):
     """A write was refused by the safety model."""
 
 
+class CancelledError(SchemaVizError):
+    """The user stopped a run. Nothing was kept."""
+
+
 class ApplyError(SchemaVizError):
     """Inserting into the database failed; the transaction was rolled back."""

@@ -48,7 +48,20 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: uv sync --locked --all-extras
       # The servers have their own job below.
-      - run: uv run pytest -n auto -m "not postgres and not mysql and not mssql"
+      - run: uv run pytest -n auto -m "not postgres and not mysql and not mssql and not browser"
+
+  browser:
+    name: Interface in Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --all-extras
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run pytest tests/gui -m browser
 
   databases:
     name: Integration (${{ matrix.name }})
@@ -158,3 +171,7 @@ jobs:
           schemaviz generate --format sql
           schemaviz apply --confirm dev.db
           schemaviz verify --expect users=100
+          schemaviz ui --no-browser --port 8790 > ui.log &
+          for i in $(seq 20); do curl -fs http://127.0.0.1:8790/app.js > /dev/null && break; sleep 0.5; done
+          curl -f http://127.0.0.1:8790/ | grep -q SchemaViz
+          kill -INT $!
