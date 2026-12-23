@@ -77,6 +77,29 @@ def test_quick_edits_do_not_undo_each_other(page, shop) -> None:
     assert page.get_by_label("weights").input_value() == "9, 1"
 
 
+def test_a_refresh_does_not_disturb_the_field_in_use(page, shop) -> None:
+    """Regression: a new plan rebuilt the field, so selected text was kept instead of replaced."""
+    open_database(page)
+    page.get_by_role("link", name="Generate data").click()
+    page.get_by_role("table", name="Preview of employees").wait_for()
+    page.evaluate(
+        "() => { const real = fetch; window.fetch = async (...a) => "
+        "{ await new Promise((r) => setTimeout(r, 400)); return real(...a); }; }"
+    )
+    for label in ("Seed", "Rows for users"):
+        page.get_by_label("Rows for orders").fill("50" if label == "Seed" else "60")
+        page.get_by_label("Rows for orders").press("Tab")
+        field = page.get_by_label(label, exact=True)
+        field.click()
+        page.keyboard.press("ControlOrMeta+A")
+        page.wait_for_timeout(1300)  # the plan and the preview arrive now
+        page.keyboard.type("7")
+        page.wait_for_timeout(100)
+        page.keyboard.type("7")
+        page.keyboard.press("Tab")
+        assert field.input_value() == "77"
+
+
 def test_settings_survive_a_reload(page, shop) -> None:
     open_database(page)
     page.get_by_role("link", name="Generate data").click()

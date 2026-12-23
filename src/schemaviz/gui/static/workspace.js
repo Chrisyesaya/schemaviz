@@ -1,4 +1,4 @@
-import { api, dialog, failure, field, h, note, number, plural, size, swap, tag } from "./ui.js";
+import { api, dialog, failure, field, h, note, number, patch, plural, size, swap, tag } from "./ui.js";
 import { app } from "./app.js";
 import { keyTags } from "./explorer.js";
 import { follow, reportView, verifyDialog } from "./runs.js";
@@ -104,7 +104,7 @@ export function workspace(root) {
       changed();
     }, ...props });
     const ready = plan?.ok && !problem;
-    swap(bar,
+    patch(bar,
       field("Seed", input("seed", { type: "number", step: "1" })),
       h("button", { class: "btn small", type: "button", id: "g-random", onclick: () => { g.seed = Math.floor(Math.random() * 1e6); changed(); } }, "New seed"),
       field("Rows per table", input("default_count", { type: "number", min: "0", step: "1" })),
@@ -126,7 +126,7 @@ export function workspace(root) {
   }
   function drawTables() {
     const chosen = tables.filter((t) => included(t.name)).length;
-    swap(list, tables.filter((t) => t.name.toLowerCase().includes(filter)).map((t) => {
+    patch(list, tables.filter((t) => t.name.toLowerCase().includes(filter)).map((t) => {
       const on = included(t.name), planned = plan?.tables[t.name], needed = !on && planned;
       const own = settings.tables[t.name]?.count, existing = settings.tables[t.name]?.use_existing;
       const wanted = own ?? settings.generation.default_count;
@@ -143,7 +143,7 @@ export function workspace(root) {
             changed();
           } }));
     }));
-    swap(tableTools, h("input", { type: "search", id: "ws-filter", value: filter, placeholder: "Filter tables", "aria-label": "Filter tables", oninput: (e) => { filter = e.target.value.toLowerCase().trim(); drawTables(); } }),
+    patch(tableTools, h("input", { type: "search", id: "ws-filter", value: filter, placeholder: "Filter tables", "aria-label": "Filter tables", oninput: (e) => { filter = e.target.value.toLowerCase().trim(); drawTables(); } }),
       h("div", { class: "row spread" }, h("span", { class: "muted" }, `${chosen} of ${tables.length} selected`),
         h("button", { class: "linkish", type: "button", id: "ws-all", onclick: () => { settings.include = chosen === tables.length ? [] : "all"; changed(); } },
           chosen === tables.length ? "Select none" : "Select all")));
@@ -169,7 +169,7 @@ export function workspace(root) {
       if (e.target.checked) rule(current).use_existing = true; else delete rule(current).use_existing;
       changed();
     } }), "Use the rows that are already in this table");
-    swap(cols, h("div", { class: "head row spread" }, h("h2", { class: "mono" }, current), mode),
+    patch(cols, h("div", { class: "head row spread" }, h("h2", { class: "mono" }, current), mode),
       existing ? h("p", { class: "muted head" }, "Other tables will reference existing rows. SchemaViz reads the key columns of this table.")
         : !planned && !problem ? h("p", { class: "muted head" }, "This table is not selected.")
           : h("table", { class: "data" },
@@ -226,10 +226,10 @@ export function workspace(root) {
     const serious = problem ? 1 : issues.filter((i) => i.severity !== "info").length;
     const tabButton = (key, text) => h("button", { type: "button", role: "tab", id: `tab-${key}`, "aria-selected": String(tab === key),
       onclick: () => { tab = key; forced = false; drawOutput(); } }, text);
-    swap(tabs, h("div", { role: "tablist", "aria-label": "Result" }, tabButton("preview", "Preview"),
+    patch(tabs, h("div", { role: "tablist", "aria-label": "Result" }, tabButton("preview", "Preview"),
       tabButton("plan", serious ? `Plan (${plural(serious, "message")})` : "Plan")),
     h("span", { class: "muted" }, plan && !problem ? `${plural(plan.total_rows, "row")}, about ${size(plan.estimated_bytes)}` : ""));
-    swap(panel, tab === "plan" ? planView(issues) : previewView());
+    patch(panel, tab === "plan" ? planView(issues) : previewView());
   }
   function planView(issues) {
     if (problem) return h("div", { class: "issues" }, failure(problem));
