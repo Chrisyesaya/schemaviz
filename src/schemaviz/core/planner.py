@@ -120,11 +120,14 @@ class _Planner:
 
     def select(self) -> list[str]:
         known = list(self.schema.tables)
-        for name in [*self.config.tables, *self.config.exclude]:
+        include = self.config.include
+        named = include if isinstance(include, list) else []
+        for name in [*named, *self.config.tables, *self.config.exclude]:
             if name not in self.schema.tables:
                 raise _unknown("table", name, known)
-        if self.config.include == "listed":
-            chosen = [n for n in self.config.tables if n not in self.config.exclude]
+        if include != "all":
+            wanted = named or self.config.tables
+            chosen = [n for n in wanted if n not in self.config.exclude]
         else:
             chosen = [n for n in known if n not in self.config.exclude]
         if not chosen:

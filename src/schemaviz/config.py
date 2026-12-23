@@ -110,8 +110,8 @@ class Config(_Strict):
     database: DatabaseSection = Field(default_factory=DatabaseSection)
     generation: GenerationSection = Field(default_factory=GenerationSection)
     safety: SafetySection = Field(default_factory=SafetySection)
-    #: Generate every table, or only the ones listed under "tables".
-    include: Literal["all", "listed"] = "all"
+    #: Every table, the ones listed under "tables", or an explicit list of names.
+    include: Literal["all", "listed"] | list[str] = "all"
     exclude: list[str] = Field(default_factory=list)
     tables: dict[str, TableRule] = Field(default_factory=dict)
     profiles: dict[str, Profile] = Field(default_factory=dict)

@@ -20,7 +20,7 @@ generation:
   start: 2024-01-01            # window for dates; fixed, so that a seed is reproducible
   end: 2026-01-01
 
-include: all                   # or "listed": only the tables below, plus required parents
+include: all                   # or "listed" (the tables below), or a list of names
 exclude: [audit_log]
 
 tables:

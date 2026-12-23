@@ -114,21 +114,17 @@ def _open(
     if rows is not None:
         data["generation"]["default_count"] = rows
     if tables:
-        data["include"] = "listed"
-        rules = data["tables"]
-        chosen: dict[str, Any] = {}
+        # Rules stay in place for every table, because parents may be pulled in.
+        data["include"] = []
         for item in tables:
             name, has_count, count = item.partition("=")
-            chosen[name] = dict(rules.get(name) or {})
+            data["include"].append(name)
             if has_count:
                 if not count.isdigit():
                     raise ConfigError(
                         f"Invalid --table '{item}'.", suggestion="Use NAME or NAME=COUNT."
                     )
-                chosen[name]["count"] = int(count)
-        # Rules of tables that are only pulled in as parents still apply.
-        listed = {n: r for n, r in rules.items() if n not in chosen and r.get("use_existing")}
-        data["tables"] = {**listed, **chosen}
+                data["tables"].setdefault(name, {})["count"] = int(count)
     if plugins:
         sys.path.insert(0, str(Path.cwd()))
         for module in plugins:

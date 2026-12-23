@@ -215,6 +215,15 @@ def test_cli_table_selection_adds_required_parents(shop) -> None:
     assert "products" not in planned["row_counts"]
 
 
+def test_cli_table_selection_keeps_the_rules_of_parents(shop, tmp_path) -> None:
+    """Regression: --table dropped the configured count of tables added as parents."""
+    (tmp_path / "schemaviz.yaml").write_text("tables: {orders: {count: 300}, products: {count: 9}}")
+    planned = json.loads(call("plan", "--url", shop, "-t", "payments=250", "--json").output)
+    assert planned["row_counts"]["orders"] == 300
+    assert planned["row_counts"]["payments"] == 250
+    assert "products" not in planned["row_counts"]
+
+
 def test_main_prints_a_fix_instead_of_a_traceback(monkeypatch, capsys) -> None:
     monkeypatch.setattr("sys.argv", ["schemaviz", "inspect"])
     with pytest.raises(SystemExit) as caught:
