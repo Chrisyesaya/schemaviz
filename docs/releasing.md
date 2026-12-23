@@ -25,8 +25,9 @@ add a job with a protected environment, instead of storing a token.
 ## Before the first public release
 
 - [x] The owner decided to keep the name, knowing [the naming findings](COMPETITIVE_ANALYSIS.md#name).
-- [ ] The owner accepts that early commits contain a personal email address. Later ones use GitHub's
-      noreply address.
+- [ ] The owner decides about the personal email address in the history. It is in the first commits
+      and in merge commits made on GitHub. To stop adding it, enable "Keep my email addresses private"
+      in the GitHub email settings; removing it needs a rewrite of the history.
 - [ ] The owner approves making the repository public.
 - [ ] The owner approves the PyPI upload.
 - [ ] Private vulnerability reporting is enabled in the repository settings.

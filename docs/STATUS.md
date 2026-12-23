@@ -21,8 +21,8 @@ Release candidate for 0.1.0 on `main`. The repository is private and nothing is 
 
 ## Waiting for the owner
 
-- Accept that commits before the interface work contain a personal email address, or approve rewriting
-  history before the repository becomes public.
+- Decide about the personal email address in the history: see the checklist in
+  [releasing.md](releasing.md#before-the-first-public-release).
 - Approve the tag `v0.1.0`, making the repository public, and publishing to PyPI.
 
 ## Next steps
