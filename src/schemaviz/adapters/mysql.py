@@ -8,7 +8,7 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection, Inspector
 
-from ..core.model import Kind, Table
+from ..core.model import Check, Kind, Table
 from ..errors import SafetyError
 from .base import Adapter
 
@@ -84,6 +84,20 @@ class MySQLAdapter(Adapter):
 
 class MariaDBAdapter(MySQLAdapter):
     dialect = "mariadb"
+
+    def _checks(
+        self, connection: Connection, inspector: Inspector, name: str, notes: list[str]
+    ) -> list[Check]:
+        # Reflection misses constraints that are written next to a column.
+        rows = connection.execute(
+            sa.text(
+                "SELECT check_clause, constraint_name FROM information_schema.check_constraints "
+                "WHERE constraint_schema = coalesce(:s, database()) AND table_name = :t "
+                "ORDER BY constraint_name"
+            ),
+            {"t": name, "s": self.requested_schema},
+        )
+        return [Check(row[0], row[1]) for row in rows]
 
     def _table(self, connection: Connection, inspector: Inspector, name: str) -> Table:
         """MariaDB stores JSON as LONGTEXT with a json_valid() constraint."""

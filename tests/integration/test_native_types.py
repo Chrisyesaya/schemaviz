@@ -143,6 +143,8 @@ def test_native_types_survive_insert_and_export(database: sa.URL, tmp_path) -> N
     with SchemaViz(url, {"generation": {"default_count": 60, "seed": 4}}) as viz:
         plan = viz.plan()
         assert not plan.errors, plan.errors
+        assert len(viz.schema.table("child").checks) == 2, "a constraint was overlooked"
+        assert any("label" in k.columns for k in viz.schema.table("child").unique_keys)
         # The script needs empty tables, so load it first; the direct insert then appends.
         viz.generate(tmp_path / "sql", format="sql")
         viz.generate(tmp_path / "json", format="json")
