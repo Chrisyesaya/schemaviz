@@ -146,6 +146,10 @@ jobs:
         run: |
           export ${{ matrix.variable }}="$TEST_URL"
           uv run pytest tests/integration/test_databases.py tests/integration/test_native_types.py -m ${{ matrix.marker }} -k ${{ matrix.select }}
+      - name: Measure insert speed
+        env:
+          BENCHMARK_URL: ${{ matrix.url }}
+        run: uv run python benchmarks/run.py 1000 20000 | tee -a "$GITHUB_STEP_SUMMARY"
 
   package:
     name: Build and install the package

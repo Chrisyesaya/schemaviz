@@ -91,34 +91,62 @@ class _Writer:
     def link(self) -> None:
         """Fill in the references that had to wait for their target."""
         for name, updates in self.pending.items():
-            source = self.sources[name]
-            identity = self.links.identity(name)
-            where = [identity] if identity else list(self.plan.tables[name].table.primary_key)
             late = self.late[name]
-            statement = (
-                sa.update(source)
-                .where(
+            roots = {c: self.links.root(name, c) for c in late}
+            resolved = []
+            for key, values in updates:
+                row = {}
+                for column in late:
+                    value, root = values[column], roots[column]
+                    row[column] = self.ids[root][value - 1] if value is not None and root else value
+                resolved.append((key if isinstance(key, tuple) else (key,), row))
+            keys = [self.links.identity(name)] if self.links.identity(name) else None
+            keys = keys or list(self.plan.tables[name].table.primary_key)
+            if len(keys) == 1 and self.adapter.link_batch > 1:
+                self._update_many(self.sources[name], str(keys[0]), late, resolved)
+            else:
+                self._update_each(self.sources[name], [str(k) for k in keys], late, resolved)
+            self.linked += len(resolved)
+
+    def _update_many(
+        self, source: sa.Table, key: str, late: list[str], updates: list[tuple[Any, Row]]
+    ) -> None:
+        """One statement for many rows. A statement per row is slow over a network."""
+        # SQL Server allows 2,100 parameters in a statement.
+        size = min(self.adapter.link_batch, 2000 // (2 * len(late) + 1))
+        column = source.c[key]
+        for start in range(0, len(updates), size):
+            part = [(k[0], row) for k, row in updates[start : start + size]]
+            values = {
+                c: sa.case(
                     *(
-                        source.c[c] == sa.bindparam(f"k{i}", type_=source.c[c].type)
-                        for i, c in enumerate(where)
+                        (column == k, sa.literal(row[c], source.c[c].type))
+                        for k, row in part
+                        if row[c] is not None
                     )
                 )
-                .values(
-                    {c: sa.bindparam(f"v{i}", type_=source.c[c].type) for i, c in enumerate(late)}
-                )
-            )
-            parameters = []
-            for key, values in updates:
-                bound: Row = {f"k{i}": k for i, k in enumerate([key] if identity else key)}
-                for i, column in enumerate(late):
-                    value = values[column]
-                    root = self.links.root(name, column)
-                    if value is not None and root:
-                        value = self.ids[root][value - 1]
-                    bound[f"v{i}"] = value
-                parameters.append(bound)
-            self.connection.execute(statement, parameters)
-            self.linked += len(parameters)
+                for c in late
+                if any(row[c] is not None for _, row in part)
+            }
+            statement = sa.update(source).where(column.in_([k for k, _ in part])).values(values)
+            self.connection.execute(statement)
+
+    def _update_each(
+        self, source: sa.Table, keys: list[str], late: list[str], updates: list[tuple[Any, Row]]
+    ) -> None:
+        def bind(prefix: str, index: int, column: str) -> Any:
+            return sa.bindparam(f"{prefix}{index}", type_=source.c[column].type)
+
+        statement = (
+            sa.update(source)
+            .where(*(source.c[c] == bind("k", i, c) for i, c in enumerate(keys)))
+            .values({c: bind("v", i, c) for i, c in enumerate(late)})
+        )
+        parameters = [
+            {f"k{i}": k for i, k in enumerate(key)} | {f"v{i}": row[c] for i, c in enumerate(late)}
+            for key, row in updates
+        ]
+        self.connection.execute(statement, parameters)
 
 
 def apply_plan(

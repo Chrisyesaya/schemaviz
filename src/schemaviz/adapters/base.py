@@ -65,6 +65,8 @@ class Adapter:
     supports_deferral = False
     #: Every reference can be checked at commit, even when it is not declared DEFERRABLE.
     always_deferrable = False
+    #: Rows combined in one UPDATE. 100 was the fastest or close to it on every server.
+    link_batch = 100
     #: Database defaults that inspection cannot see, stated instead of assumed away.
     limitations: tuple[str, ...] = ()
 

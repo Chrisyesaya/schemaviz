@@ -6,7 +6,7 @@ from dataclasses import replace
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection, Inspector
+from sqlalchemy.engine import Connection, Engine, Inspector
 
 from ..core.model import Check, Kind, Table
 from ..errors import SafetyError
@@ -17,6 +17,13 @@ class MySQLAdapter(Adapter):
     dialect = "mysql"
     default_driver = "pymysql"
     driver_help = 'Install it with: pip install "schemaviz[mysql]"'
+
+    def _create_engine(self, *, read_only: bool) -> Engine:
+        return (
+            super()
+            ._create_engine(read_only=read_only)
+            .execution_options(isolation_level="REPEATABLE READ")
+        )
 
     def _begin_read_only(self, connection: Connection) -> None:
         connection.rollback()
@@ -56,13 +63,13 @@ class MySQLAdapter(Adapter):
     def insert_returning(
         self, connection: Connection, source: sa.Table, rows: list[dict[str, Any]], key: str
     ) -> list[Any]:
-        # MySQL has no RETURNING, and the ids of a bulk insert are not guaranteed to be
-        # consecutive, so rows whose key is needed are inserted one at a time.
-        statement = sa.insert(source)
-        keys = []
-        for row in rows:
-            keys.append(connection.execute(statement, row).lastrowid)
-        return keys
+        # MySQL has no RETURNING. The transaction reads a fixed snapshot (REPEATABLE READ), so
+        # rows above the previous maximum are exactly the ones inserted here, and
+        # AUTO_INCREMENT hands out growing values in the order of the rows.
+        column = source.c[key]
+        highest = connection.scalar(sa.select(sa.func.max(column))) or 0
+        connection.execute(sa.insert(source), rows)
+        return list(connection.scalars(sa.select(column).where(column > highest).order_by(column)))
 
     def refuse_unsafe_tables(self, tables: Sequence[Table]) -> None:
         query = sa.text(
