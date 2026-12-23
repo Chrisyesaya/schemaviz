@@ -215,6 +215,36 @@ def test_existing_rows_can_be_referenced(ready) -> None:
         assert viz.verify().ok
 
 
+def test_keys_stay_correct_while_another_session_inserts(ready) -> None:
+    """MySQL and MariaDB read generated keys back, so foreign rows must not slip in."""
+    url, engine, metadata = ready
+    if engine.dialect.name not in {"mysql", "mariadb"}:
+        pytest.skip("other engines return the keys with the insert")
+    users, orders = metadata.tables["users"], metadata.tables["orders"]
+
+    def interfere(table: str, _rows: int) -> None:
+        with engine.begin() as connection:
+            connection.execute(sa.insert(metadata.tables["regions"]).values(
+                country_code="XX", region_code=str(interfere.calls)))  # fmt: skip
+            connection.execute(sa.insert(metadata.tables["tenants"]).values(name="other"))
+        interfere.calls += 1
+
+    interfere.calls = 0
+    with SchemaViz(url, CONFIG) as viz:
+        generated = viz.generate().to_dict()
+        viz.apply(confirm=database_name(viz), progress=interfere)
+        assert viz.verify().ok
+    # Compare the relationships by value, because the stored ids differ from the logical ones.
+    emails = {u["id"]: u["email"] for u in generated["users"]}
+    expected = sorted((emails[o["user_id"]], o["total_amount"]) for o in generated["orders"])
+    with engine.connect() as connection:
+        joined = orders.join(users, orders.c.user_id == users.c.id)
+        rows = connection.execute(
+            sa.select(users.c.email, orders.c.total_amount).select_from(joined)
+        )
+        assert sorted(tuple(r) for r in rows) == expected
+
+
 def test_verify_finds_real_violations(ready) -> None:
     url, engine, _ = ready
     if engine.dialect.name != "sqlite":

@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection, Inspector
+from sqlalchemy.engine import Connection, Engine, Inspector
 
 from ..core.model import Check, Column
 from .base import Adapter
@@ -17,6 +17,13 @@ class SQLServerAdapter(Adapter):
     limitations = (
         "SQL Server cannot enforce a read-only session; inspection only issues SELECT statements.",
     )
+
+    def _create_engine(self, *, read_only: bool) -> Engine:
+        engine = super()._create_engine(read_only=read_only)
+        # The driver sends executemany() row by row. SQLAlchemy can combine the rows into
+        # multi-row INSERT statements, which it otherwise does only to return keys.
+        engine.dialect.use_insertmanyvalues_wo_returning = True
+        return engine
 
     def _object(self, name: str) -> dict[str, Any]:
         return {"t": name, "s": self.requested_schema}

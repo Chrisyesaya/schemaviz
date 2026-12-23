@@ -35,25 +35,40 @@ def schema(metadata: sa.MetaData, prefix: str) -> None:
     identity = lambda: sa.Column("id", sa.Integer, primary_key=True)  # noqa: E731
     created = lambda: sa.Column("created_at", sa.DateTime, nullable=False)  # noqa: E731
     table(
-        "users", identity(), sa.Column("first_name", sa.String(50), nullable=False),
-        sa.Column("email", sa.String(120), nullable=False, unique=True), key("referrer_id", "users"), created(),
-    )  # fmt: skip
+        "users",
+        identity(),
+        sa.Column("first_name", sa.String(50), nullable=False),
+        sa.Column("email", sa.String(120), nullable=False, unique=True),
+        key("referrer_id", "users"),
+        created(),
+    )
     table(
-        "products", identity(), sa.Column("sku", sa.String(12), nullable=False, unique=True),
-        sa.Column("name", sa.String(80), nullable=False), sa.Column("price", sa.Numeric(10, 2), nullable=False),
-    )  # fmt: skip
+        "products",
+        identity(),
+        sa.Column("sku", sa.String(12), nullable=False, unique=True),
+        sa.Column("name", sa.String(80), nullable=False),
+        sa.Column("price", sa.Numeric(10, 2), nullable=False),
+    )
     table(
-        "orders", identity(), key("user_id", "users", nullable=False),
-        sa.Column("total", sa.Numeric(10, 2), nullable=False), created(),
-    )  # fmt: skip
+        "orders",
+        identity(),
+        key("user_id", "users", nullable=False),
+        sa.Column("total", sa.Numeric(10, 2), nullable=False),
+        created(),
+    )
     table(
-        "items", key("order_id", "orders", primary_key=True), key("product_id", "products", primary_key=True),
+        "items",
+        key("order_id", "orders", primary_key=True),
+        key("product_id", "products", primary_key=True),
         sa.Column("quantity", sa.Integer, nullable=False),
-    )  # fmt: skip
+    )
     table(
-        "payments", identity(), key("order_id", "orders", nullable=False),
-        sa.Column("amount", sa.Numeric(10, 2), nullable=False), created(),
-    )  # fmt: skip
+        "payments",
+        identity(),
+        key("order_id", "orders", nullable=False),
+        sa.Column("amount", sa.Numeric(10, 2), nullable=False),
+        created(),
+    )
 
 
 def timed(action: Callable[[], object]) -> float:
