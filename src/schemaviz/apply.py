@@ -99,10 +99,10 @@ class _Writer:
                 for column in late:
                     value, root = values[column], roots[column]
                     row[column] = self.ids[root][value - 1] if value is not None and root else value
-                resolved.append((key, row))
+                resolved.append((key if isinstance(key, tuple) else (key,), row))
             keys = [self.links.identity(name)] if self.links.identity(name) else None
             keys = keys or list(self.plan.tables[name].table.primary_key)
-            if len(keys) == 1:
+            if len(keys) == 1 and self.adapter.link_batch > 1:
                 self._update_many(self.sources[name], str(keys[0]), late, resolved)
             else:
                 self._update_each(self.sources[name], [str(k) for k in keys], late, resolved)
@@ -113,13 +113,10 @@ class _Writer:
     ) -> None:
         """One statement for many rows. A statement per row is slow over a network."""
         # SQL Server allows 2,100 parameters in a statement.
-        size = min(500, 2000 // (2 * len(late) + 1))
+        size = min(self.adapter.link_batch, 2000 // (2 * len(late) + 1))
         column = source.c[key]
         for start in range(0, len(updates), size):
-            part = [
-                (k[0] if isinstance(k, tuple) else k, row)
-                for k, row in updates[start : start + size]
-            ]
+            part = [(k[0], row) for k, row in updates[start : start + size]]
             values = {
                 c: sa.case(
                     *(

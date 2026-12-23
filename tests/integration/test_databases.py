@@ -245,9 +245,12 @@ def test_keys_stay_correct_while_another_session_inserts(ready) -> None:
         assert sorted(tuple(r) for r in rows) == expected
 
 
-def test_hierarchies_and_cycles_point_at_the_intended_rows(ready) -> None:
+@pytest.mark.parametrize("batch", [1, 7, None])
+def test_hierarchies_and_cycles_point_at_the_intended_rows(ready, batch, monkeypatch) -> None:
     """Links are written in bulk, so check each one by value and not only for validity."""
     url, engine, metadata = ready
+    if batch:
+        monkeypatch.setattr("schemaviz.adapters.base.Adapter.link_batch", batch)
     users = metadata.tables["users"]
     config = {**CONFIG, "tables": {"tenants": {"count": 6}, "users": {"count": 1200}}}
     with SchemaViz(url, config) as viz:
