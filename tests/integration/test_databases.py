@@ -245,6 +245,24 @@ def test_keys_stay_correct_while_another_session_inserts(ready) -> None:
         assert sorted(tuple(r) for r in rows) == expected
 
 
+def test_hierarchies_and_cycles_point_at_the_intended_rows(ready) -> None:
+    """Links are written in bulk, so check each one by value and not only for validity."""
+    url, engine, metadata = ready
+    users = metadata.tables["users"]
+    config = {**CONFIG, "tables": {"tenants": {"count": 6}, "users": {"count": 1200}}}
+    with SchemaViz(url, config) as viz:
+        generated = viz.generate().to_dict()["users"]
+        viz.apply(confirm=database_name(viz))
+    emails = {u["id"]: u["email"] for u in generated}
+    expected = {u["email"]: emails.get(u["manager_id"]) for u in generated}
+    boss = users.alias()
+    query = sa.select(users.c.email, boss.c.email).select_from(
+        users.outerjoin(boss, users.c.manager_id == boss.c.id)
+    )
+    with engine.connect() as connection:
+        assert {row[0]: row[1] for row in connection.execute(query)} == expected
+
+
 def test_verify_finds_real_violations(ready) -> None:
     url, engine, _ = ready
     if engine.dialect.name != "sqlite":
