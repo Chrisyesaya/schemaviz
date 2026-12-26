@@ -410,3 +410,16 @@ def test_snake() -> None:
 def test_mermaid_escapes_odd_names() -> None:
     db = schema(Table('we"ird {x}', (key(),), ("id",)))
     assert "we_ird__x_" in to_mermaid(db)
+
+
+def test_colombian_places_are_used_for_es_co_locale() -> None:
+    db = schema(
+        Table("users", (key(), text("city"), text("state"), text("postal_code"), text("country")), ("id",))
+    )
+    config = parse_config({"generation": {"locale": "es_CO", "seed": 1}})
+    plan = build_plan(db, config)
+    rows = next(Engine(plan).batches()).rows[:20]
+    cities = {row["city"] for row in rows}
+    assert cities <= {"Bogotá", "Medellín", "Cali", "Barranquilla"}
+    assert len(cities) >= 3
+    assert all(row["country"] == "Colombia" for row in rows)

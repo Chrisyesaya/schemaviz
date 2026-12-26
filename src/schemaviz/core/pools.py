@@ -87,6 +87,10 @@ _OTHERS = [
     ("JP", "Japan", "Osaka", "27", "Osaka", "530-00##"),
     ("MX", "Mexico", "Ciudad de México", "CMX", "Ciudad de México", "060##"),
     ("SG", "Singapore", "Singapore", "SG", "Singapore", "0487##"),
+    ("CO", "Colombia", "Bogotá D.C.", "DC", "Bogotá", "110###"),
+    ("CO", "Colombia", "Antioquia", "ANT", "Medellín", "050###"),
+    ("CO", "Colombia", "Valle del Cauca", "VAC", "Cali", "760###"),
+    ("CO", "Colombia", "Atlántico", "ATL", "Barranquilla", "080###"),
 ]
 PLACES = [Place("US", "United States", s, sc, c, p) for s, sc, c, p in _US] + [
     Place(*row) for row in _OTHERS
