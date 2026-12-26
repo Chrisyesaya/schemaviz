@@ -317,7 +317,12 @@ def test_the_distribution_follows_the_table_and_the_rules(page, shop) -> None:
     assert heights[0] == max(heights)
     assert heights[0] > 3 * heights[-1]
     before = price.locator(".readout").inner_text()
-    bars.last.hover()
+    for _ in range(20):  # the text may follow the pointer a moment later
+        bars.last.hover()
+        if price.locator(".readout").inner_text() != before:
+            break
+        page.mouse.move(0, 0)
+        page.wait_for_timeout(100)
     assert price.locator(".readout").inner_text() != before
     price.get_by_text("All numbers").click()
     assert price.get_by_role("rowheader", name="Standard deviation").is_visible()
