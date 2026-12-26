@@ -52,7 +52,8 @@ Documentation = "https://github.com/Chrisyesaya/schemaviz/tree/main/docs"
 dev = [
   "hypothesis>=6.100",
   "mypy>=1.11",
-  "pip-audit>=2.7",
+  # The filelock it needs has known weaknesses that are only solved for Python 3.11 and later.
+  "pip-audit>=2.7; python_full_version >= '3.11'",
   "pixeltable-pgserver>=0.7; sys_platform != 'darwin' or platform_machine == 'arm64'",
   "playwright>=1.47",
   "psycopg[binary]>=3.1.18",
