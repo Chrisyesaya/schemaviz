@@ -384,6 +384,8 @@ def test_coerce(value, column: Column, expected) -> None:
         ("billing_city", "t", "city"),
         ("notes", "t", "description"),
         ("name", "module_records", "label"),
+        ("middle_name", "t", "first_name"),
+        ("timezone", "t", "faker"),
     ],
 )
 def test_inference_by_name(column: str, table: str, expected: str) -> None:
