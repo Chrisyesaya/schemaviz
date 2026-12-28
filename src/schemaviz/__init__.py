@@ -6,7 +6,7 @@ from .dataset import Dataset
 from .errors import SchemaVizError
 from .sdk import SchemaViz
 
-__version__ = "0.3.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "ColumnContext",
