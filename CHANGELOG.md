@@ -6,6 +6,16 @@ seed produces; such changes are always listed here.
 
 ## [Unreleased]
 
+## [1.0.0] - Not released yet
+
+The same settings and seed still produce the same data as in 0.3.0, except in text columns with the names
+below.
+
+### Added
+
+- Columns named `middle_name`, `timezone`, `time_zone` or `tz` get fitting values. Thanks to
+  @AndresBarriosProgramacion26.
+
 ## [0.3.0] - 2026-12-23
 
 The same settings and seed still produce the same data as in 0.2.0, except in PostgreSQL columns with a
