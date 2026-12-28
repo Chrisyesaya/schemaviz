@@ -28,6 +28,7 @@ _RULES: list[tuple[str, set[Kind], str, dict[str, Any]]] = [
     # people
     (r"(^|_)e?mail(_address)?$", TEXT, "email", {}),
     (r"^(first|given|fore)_?name$", TEXT, "first_name", {}),
+    (r"^middle_?name$", TEXT, "first_name", {}),
     (r"^(last|family|sur)_?name$", TEXT, "last_name", {}),
     (r"^(full|display|contact|customer|recipient|author|employee|holder)_?name$", TEXT, "full_name", {}),
     (r"^(user_?name|login|handle|nick_?name)$", TEXT, "username", {}),
@@ -82,6 +83,7 @@ _RULES: list[tuple[str, set[Kind], str, dict[str, Any]]] = [
     (r"(^|_)ip(_?addr(ess)?)?$", TEXT, "ip_address", {}),
     (r"(^|_)currency(_?code)?$", TEXT, "currency_code", {}),
     (r"^(language|lang|locale)(_?code)?$", TEXT, "language_code", {}),
+    (r"^(time_?zone|tz)$", TEXT, "faker", {"method": "timezone"}),
     (r"^colou?r$", TEXT, "color", {}),
     (r"(^|_)(token|api_?key|secret|checksum|hash|digest)$", TEXT, "token", {}),
     (r"(^|_)(uuid|guid)$", TEXT, "uuid", {}),
