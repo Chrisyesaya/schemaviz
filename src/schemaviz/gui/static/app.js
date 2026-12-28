@@ -38,12 +38,15 @@ function route() {
 function themeButton() {
   const dark = () => (document.documentElement.dataset.theme ??
     (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
-  const content = () => [icon(dark() ? "sun" : "moon"), h("span", null, dark() ? "Use light theme" : "Use dark theme")];
-  const button = h("button", { class: "side-link", type: "button", onclick() {
+  const label = () => (dark() ? "Use light theme" : "Use dark theme"); // on a narrow screen only the icon shows
+  const content = () => [icon(dark() ? "sun" : "moon"), h("span", null, label())];
+  const button = h("button", { class: "side-link", type: "button", "aria-label": label(), title: label(), onclick() {
     const next = dark() ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     localStorage.setItem("sv:theme", next);
     button.replaceChildren(...content());
+    button.setAttribute("aria-label", label());
+    button.title = label();
   } }, content());
   return button;
 }
@@ -88,7 +91,7 @@ async function draw() {
 export function activityTable(entries) {
   const names = { generate: "Export files", apply: "Insert into database", verify: "Verify database" };
   const kinds = { done: "ok", failed: "bad", cancelled: "warn" };
-  return h("div", { class: "box scroll" }, h("table", { class: "data" },
+  return h("div", { class: "box scroll", tabindex: "0", role: "region", "aria-label": "Runs" }, h("table", { class: "data" },
     h("thead", null, h("tr", null, ["When", "Action", "Result", "Database"].map((t) => h("th", { scope: "col" }, t)),
       ["Rows", "Seed", "Time"].map((t) => h("th", { scope: "col", class: "num" }, t)))),
     h("tbody", null, entries.map((e) => h("tr", null,
@@ -200,7 +203,8 @@ function runs(root) {
   swap(root, h("div", { class: "page stack" }, h("h1", null, "Runs"),
     activity.length
       ? [h("p", { class: "muted" }, `The last ${plural(activity.length, "run")} on this computer.`), activityTable(activity)]
-      : h("p", { class: "muted" }, "Nothing yet. Exports, inserts and checks will be listed here.")));
+      : [h("p", { class: "muted" }, "Nothing yet. Exports, inserts and checks will be listed here."),
+        h("div", { class: "actions" }, h("a", { class: "btn primary", href: "#/generate" }, "Generate data"))]));
 }
 
 window.addEventListener("hashchange", async () => { await draw(); main.focus({ preventScroll: true }); });

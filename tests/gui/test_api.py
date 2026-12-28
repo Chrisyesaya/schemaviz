@@ -5,6 +5,8 @@ from __future__ import annotations
 import http.client
 import json
 import sqlite3
+import subprocess
+import sys
 import time
 from importlib import resources
 from pathlib import Path
@@ -241,3 +243,13 @@ def test_a_closed_page_leaves_no_traceback(gui, capsys) -> None:
         except Exception:
             gui.handle_error(None, ("127.0.0.1", 1))
         assert (capsys.readouterr().err == "") is silent
+
+
+def test_every_built_in_generator_has_a_group() -> None:
+    script = (
+        "from schemaviz.core.generators import registry; from schemaviz.gui.service import GROUP_OF; "
+        "print(set(registry.names()) ^ set(GROUP_OF))"
+    )  # in a process of its own, because other tests register generators
+    command = [sys.executable, "-c", script]
+    output = subprocess.run(command, capture_output=True, text=True, check=True)  # noqa: S603
+    assert output.stdout.strip() == "set()"

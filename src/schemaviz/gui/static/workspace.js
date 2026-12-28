@@ -35,6 +35,7 @@ const print = (value) => (Array.isArray(value) ? value.join(", ") : value ?? "")
 export function workspace(root) {
   const { tables } = app.schema;
   const specs = new Map(app.generators.generators.map((g) => [g.name, g]));
+  const groups = app.generators.groups.map((label) => [label, [...specs.values()].filter((g) => g.group === label).map((g) => g.name)]).filter(([, names]) => names.length);
   // A schema file has no rows to reuse, and nothing can be inserted into it.
   const fromFile = app.state.connection.file;
   let settings = load();
@@ -45,7 +46,7 @@ export function workspace(root) {
   if (!tables.length) { swap(root, h("div", { class: "empty" }, h("h1", null, "Generate"), h("p", { class: "muted" }, "This schema has no tables."))); return; }
 
   const bar = h("div", { class: "bar" }), list = h("div", { class: "list panel" }), cols = h("section", { class: "cols", "aria-label": "Column rules" });
-  const tabs = h("div", { class: "tabs" }), panel = h("div", { class: "panel" });
+  const tabs = h("div", { class: "tabs" }), panel = h("div", { class: "panel", tabindex: "0", role: "region", "aria-label": "Result" });
 
   const included = (name) => settings.include === "all" || settings.include.includes(name);
   const rule = (table) => (settings.tables[table] ??= {});
@@ -158,7 +159,8 @@ export function workspace(root) {
   }
   function drawTables() {
     const chosen = tables.filter((t) => included(t.name)).length;
-    patch(list, tables.filter((t) => t.name.toLowerCase().includes(filter)).map((t) => {
+    const listed = tables.filter((t) => t.name.toLowerCase().includes(filter));
+    patch(list, !listed.length && h("p", { class: "muted note" }, `No table contains “${filter}”.`), listed.map((t) => {
       const on = included(t.name), planned = plan?.tables[t.name], needed = !on && planned;
       const own = settings.tables[t.name]?.count, existing = settings.tables[t.name]?.use_existing;
       const wanted = own ?? settings.generation.default_count;
@@ -227,7 +229,9 @@ export function workspace(root) {
     h("option", { value: "" }, own.generator ? "Automatic" : automatic(p, c)),
     isReference && h("option", { value: "reference", selected: own.generator === "reference" }, "reference"),
     h("option", { value: "default", selected: own.generator === "default" }, "database default"),
-    [...specs.keys()].map((name) => h("option", { value: name, selected: name === own.generator }, name)));
+    groups.map(([label, names]) => h("optgroup", { label }, names.map((name) => h("option", { value: name, selected: name === own.generator }, name)))));
+    const doc = specs.get(own.generator ?? p?.generator)?.doc;
+    if (doc) pick.title = doc;
 
     let params = null;
     if (own.generator === "reference") {
@@ -245,7 +249,7 @@ export function workspace(root) {
     const rate = p?.role === "omitted" || p?.role === "identity" ? null : p?.null_probability;
     return h("tr", null,
       h("td", { class: "mono", title: c.type }, c.name, " ", keyTags(c)),
-      h("td", null, pick), h("td", null, h("div", { class: "params" }, params)),
+      h("td", null, pick, own.generator && doc && h("small", { class: "about" }, doc)), h("td", null, h("div", { class: "params" }, params)),
       h("td", null, c.nullable && rate !== null && h("input", { class: "pct", type: "number", min: "0", max: "100", step: "1", id: `n-${id}`,
         "aria-label": `Percentage of empty values in ${c.name}`, value: Math.round((own.null_probability ?? rate ?? 0) * 100),
         onchange: (e) => { if (e.target.checkValidity()) set("null_probability", e.target.value === "" ? undefined : Number(e.target.value) / 100); else e.target.reportValidity(); } })),
@@ -411,7 +415,7 @@ export function workspace(root) {
     onkeydown: (e) => { const step = { ArrowUp: -5, ArrowDown: 5 }[e.key]; if (step) { e.preventDefault(); resize(Number(grip.getAttribute("aria-valuenow")) + step); } } });
   resize(Number(localStorage.getItem("sv:split")) || 54);
 
-  swap(root, h("div", { class: "fill" }, bar, ws));
+  swap(root, h("h1", { class: "unseen" }, "Generate data"), h("div", { class: "fill" }, bar, ws));
   ws.append(
     h("section", { class: "tables", "aria-label": "Tables" }, tableTools, list), cols, grip,
     h("section", { class: "out", "aria-label": "Plan and preview" }, tabs, panel));

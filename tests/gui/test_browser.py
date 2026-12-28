@@ -487,3 +487,24 @@ def test_text_contrast(page, theme: str) -> None:
         }"""
     )
     assert [r for r in ratios if r[2] < 4.5] == []
+
+
+def test_generators_are_sorted_and_explained(page, shop) -> None:
+    open_database(page)
+    page.get_by_role("link", name="Generate data").click()
+    page.get_by_role("button", name="users", exact=True).click()
+    pick = page.get_by_label("Generator for email")
+    assert pick.locator("optgroup").first.get_attribute("label") == "People"
+    assert "example domain" in (pick.get_attribute("title") or "")
+    pick.select_option("company")
+    page.get_by_text("A company name.").wait_for()
+
+    page.get_by_label("Filter tables").fill("zzz")
+    page.get_by_text("No table contains “zzz”.").wait_for()
+
+
+def test_an_empty_list_of_runs_leads_on(page, shop) -> None:
+    open_database(page)
+    page.get_by_role("link", name="Runs", exact=True).click()
+    page.get_by_role("main").get_by_role("link", name="Generate data").click()
+    page.get_by_role("table", name="Preview of employees").wait_for()
