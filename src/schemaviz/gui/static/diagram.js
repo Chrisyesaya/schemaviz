@@ -90,7 +90,7 @@ export function diagram(root, [focus]) {
       if (hit) { if (related) showRelated(false); visit(hit.name); }
     } });
 
-  swap(root, h("div", { class: "fill" },
+  swap(root, h("h1", { class: "unseen" }, "Diagram"), h("div", { class: "fill" },
     h("div", { class: "bar" },
       h("div", { class: "find" }, icon("search"), search), h("datalist", { id: "diagram-tables" }, tables.map((t) => h("option", { value: t.name }))),
       h("select", { class: "auto", id: "diagram-columns", "aria-label": "Columns shown", onchange: (e) => { memory.columns = e.target.value; erd.setColumns(e.target.value); } },

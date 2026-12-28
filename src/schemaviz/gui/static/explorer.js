@@ -66,7 +66,7 @@ function describe(table, tables, words) {
     h("div", { class: "row spread" }, h("h1", { class: "mono" }, table.name),
       h("a", { class: "btn small", href: `#/diagram/${encodeURIComponent(table.name)}` }, "Show in diagram")),
     table.notes.length > 0 && h("ul", { class: "note warn" }, table.notes.map((n) => h("li", null, n))),
-    h("div", { class: "box scroll" }, h("table", { class: "data" },
+    h("div", { class: "box scroll", tabindex: "0", role: "region", "aria-label": `Columns of ${table.name}` }, h("table", { class: "data" },
       h("thead", null, h("tr", null, ["Column", "Type", "Key", "Empty allowed", "Filled by", "References"].map((t) => h("th", { scope: "col" }, t)))),
       h("tbody", null, table.columns.map((c) => h("tr", null,
         h("td", { class: "mono" }, words && c.name.toLowerCase().includes(words) ? h("strong", null, c.name) : c.name),

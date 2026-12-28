@@ -32,6 +32,20 @@ from .store import Store, clean_profile, profile_url
 
 Body = dict[str, Any]
 
+# How the interface sorts the generators. Those that a project registers itself come last.
+GROUPS = {
+    "People": "full_name first_name last_name username email phone birth_date "
+    "job_title department password_hash",
+    "Places": "street_address city state postal_code country country_code latitude longitude",
+    "Dates and times": "created_at after_created date time timestamp duration",
+    "Numbers": "integer decimal float money boolean sequence",
+    "Text": "title label word description slug pattern",
+    "Business": "company product_name category color currency_code language_code",
+    "Technical": "uuid token url ip_address json binary array",
+    "Rules": "choice constant from_parent faker null",
+}
+GROUP_OF = {name: group for group, names in GROUPS.items() for name in names.split()}
+
 
 @dataclass
 class Job:
@@ -391,10 +405,12 @@ class Service:
         specs = [registry.spec(name) for name in registry.names()]
         return {
             "distributions": list(DISTRIBUTIONS),
+            "groups": [*GROUPS, "Your own"],
             "generators": [
                 {
                     "name": s.name,
                     "doc": s.doc,
+                    "group": GROUP_OF.get(s.name, "Your own"),
                     "params": list(s.params),
                     "required": list(s.required),
                     "open": s.open_params,

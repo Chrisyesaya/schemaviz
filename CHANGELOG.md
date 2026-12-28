@@ -15,6 +15,14 @@ below.
 
 - Columns named `middle_name`, `timezone`, `time_zone` or `tz` get fitting values. Thanks to
   @AndresBarriosProgramacion26.
+- In the interface, the generators are sorted into groups such as People and Dates and times, and say what they
+  produce.
+
+### Fixed
+
+- The interface for screen readers and the keyboard: the theme button has a name on narrow screens, each page has a
+  heading, and lists that scroll can be reached with the Tab key.
+- A filter that matches no table, and an empty list of runs, say what to do next.
 
 ## [0.3.0] - 2026-12-23
 
