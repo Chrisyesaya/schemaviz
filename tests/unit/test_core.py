@@ -414,7 +414,11 @@ def test_mermaid_escapes_odd_names() -> None:
 
 def test_colombian_places_are_used_for_es_co_locale() -> None:
     db = schema(
-        Table("users", (key(), text("city"), text("state"), text("postal_code"), text("country")), ("id",))
+        Table(
+            "users",
+            (key(), text("city"), text("state"), text("postal_code"), text("country")),
+            ("id",),
+        )
     )
     config = parse_config({"generation": {"locale": "es_CO", "seed": 1}})
     plan = build_plan(db, config)
